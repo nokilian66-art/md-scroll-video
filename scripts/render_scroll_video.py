@@ -58,11 +58,10 @@ class Config:
     hold_start: float = 0.5
     hold_end: float = 5.0
     font_size_base: int = 35
-    title_size_base: int = 0         # 0 = auto dynamic H1 sizing (thumb-stopping Songti Black)
+    title_size_base: int = 46        # plain H1 size at 720p base (69px at 1080p)
     subtitle_size_base: int = 28
     para_gap_base: int = 56
     line_height: float = 1.44
-    title_line_height: float = 1.34
     margin_left_base: int = 44       # leaves right safe area for XHS/Channels action icons
     text_width_base: int = 548
     text_top_base: int = 548
@@ -79,15 +78,13 @@ class Config:
     text_color: str = "#f2ede7"
     bold_text_color: str = "#ffffff"
     title_color: str = "#ffffff"
-    title_sub_color: str = "#f7dfb6"
     h2_color: str = "#f3dfc6"
     subtitle_color: str = "#c9c5c2"
     quote_color: str = "#bdb8b4"
     title_highlight_rgba: tuple[int, int, int, int] = (224, 152, 62, 138)
     title_accent_rgba: tuple[int, int, int, int] = (232, 162, 68, 245)
-    font_style: str = "hybrid"       # "hybrid" (Songti Black H1 + PingFang Medium/Semibold body) | "serif" | "sans"
+    font_style: str = "hybrid"       # "hybrid" | "serif" | "sans"
     theme: str = "default"
-    h1_bar_style: str = "highlight"  # "highlight" (marker block) | "underline" | "none"
     h2_marker: str = ""              # "" | "dot" | "bar"
     brand_label: str = ""
     brand_style: str = "none"        # "none" | "pill" | "rule"
@@ -117,10 +114,6 @@ class Config:
     @property
     def font_size(self) -> int:
         return self.sx(self.font_size_base)
-
-    @property
-    def title_size(self) -> int:
-        return self.sx(self.title_size_base)
 
     @property
     def subtitle_size(self) -> int:
@@ -184,14 +177,12 @@ def apply_video_theme(c: Config, theme: str) -> None:
         c.text_color = "#F2E6DA"
         c.bold_text_color = "#FFF9F1"
         c.title_color = "#FFFFFF"
-        c.title_sub_color = "#F4D4AE"
         c.h2_color = "#F3C79A"
         c.subtitle_color = "#D5C2B4"
         c.quote_color = "#D6C2B4"
         c.title_highlight_rgba = (214, 116, 69, 142)
         c.title_accent_rgba = (224, 134, 82, 245)
         c.font_style = "serif"
-        c.h1_bar_style = "highlight"
         c.h2_marker = "dot"
         c.brand_label = ""
         c.brand_style = "none"
@@ -203,14 +194,12 @@ def apply_video_theme(c: Config, theme: str) -> None:
         c.text_color = "#E7EFEB"
         c.bold_text_color = "#FFFFFF"
         c.title_color = "#F7FBF9"
-        c.title_sub_color = "#BFDACF"
         c.h2_color = "#A8D2C2"
         c.subtitle_color = "#AFC5BD"
         c.quote_color = "#A9BCB5"
         c.title_highlight_rgba = (47, 93, 80, 0)
         c.title_accent_rgba = (143, 181, 160, 235)
         c.font_style = "sans"
-        c.h1_bar_style = "underline"
         c.h2_marker = "bar"
         c.brand_label = ""
         c.brand_style = "none"
@@ -623,224 +612,10 @@ def wrap_tokens_balanced(toks: list[list], width: float, measure) -> list[list[l
     return best
 
 
-def choose_h1_size_base(title_text: str, c: Config) -> int:
-    """Start from a bold, high-impact H1 ceiling (720p base); pixel auto-fit sizes it cleanly."""
-    if c.title_size_base > 0:
-        return c.title_size_base
-    clean_len = len(re.sub(r"\s+", "", title_text))
-    if clean_len <= 10:
-        return 96      # 144px at 1080p
-    if clean_len <= 18:
-        return 88      # 132px at 1080p
-    if clean_len <= 24:
-        return 84      # 126px at 1080p
-    return 78          # 117px at 1080p
-
-
-def split_main_and_subtitle(title_text: str) -> tuple[str, str]:
-    """Split a long title into punchy Main Hook + Subtitle on `：` / `？` / `！` for visual hierarchy."""
-    if "\n" in title_text:
-        return title_text, ""
-    clean = title_text.strip()
-    if len(clean) < 18:
-        return clean, ""
-    for sep in ("：", "？", "！"):
-        idx = clean.find(sep)
-        if idx != -1:
-            left = clean[: idx + (0 if sep == "：" else 1)].strip()
-            right = clean[idx + 1 :].strip()
-            if len(left) >= 8 and len(right) >= 5:
-                return left, right
-    return clean, ""
-
-
-PROTECTED_WORDS = (
-    "孩子", "休学", "厌学", "复学", "上学", "学校", "学习", "努力学", "努力", "要求", "自我",
-    "休学孩子", "休学在家", "在家的", "在家", "自我要求", "要求高", "很少", "青春期孩子",
-    "自信", "内驱", "动力", "青春期", "青春", "父母", "妈妈", "爸爸", "家长", "老师", "高中",
-    "初中", "初高中", "重点", "考试", "成绩", "手机", "游戏", "沉迷", "躺平", "摆烂", "心理",
-    "情绪", "焦虑", "抑郁", "亲子", "沟通", "关系", "规矩", "规则", "边界", "接纳", "纵容",
-    "陪伴", "习惯", "自律", "专注", "写作业", "作业", "叛逆", "顶嘴", "锁门", "关门", "昼夜",
-    "颠倒", "作息", "睡眠", "身体", "健康", "未来", "人生", "意义", "价值", "责任", "独立",
-    "成长", "能力", "抗挫", "敏感", "脆弱", "内耗", "消耗", "电量", "行动", "方法", "原因",
-    "真相", "信号", "前兆", "表现", "特征", "细节", "误区", "陷阱", "怎么办", "为什么", "如何",
-    "怎样", "建议", "提醒", "忠告", "趁早", "对照", "自查", "清单", "指南", "攻略", "经验",
-    "分享", "过来人", "普通", "平凡", "家庭", "养育", "教育", "方式", "态度", "一句话",
-    "三件事", "四步", "六条", "几个", "多少", "不要", "不能", "不会", "不是", "而是", "其实",
-    "真的", "一定", "千万", "尽早", "赶紧", "马上", "立刻", "现在", "今天", "昨天", "明天",
-    "以后", "将来", "最后", "终于", "原来", "竟然", "居然", "到底", "究竟", "子女", "被养废",
-    "养废", "动不起来", "不起来", "但又", "不肯", "骂不醒", "沉迷手机",
-    "问题", "手机问题", "最重要", "砸手机", "断网",
-)
-
-
-def _display_units(s: str) -> float:
-    return sum(0.56 if ord(ch) < 128 else 1.0 for ch in s)
-
-
-def _can_break_before(text: str, i: int) -> bool:
-    if i <= 0 or i >= len(text):
-        return False
-    left, right = text[i - 1], text[i]
-    if right in NO_START or left in NO_END:
-        return False
-    if left.isascii() and right.isascii() and (left.isalnum() or left in "%+.-") and (right.isalnum() or right in "%+.-"):
-        return False
-    if left.isdigit() and right in "条个岁年月日天次点分秒种位":
-        return False
-    return True
-
-
-def _split_penalty_at(clean: str, i: int) -> float:
-    for w in PROTECTED_WORDS:
-        start = clean.find(w)
-        while start != -1:
-            if start < i < start + len(w):
-                return 12.0
-            start = clean.find(w, start + 1)
-    return 0.0
-
-
-def _balanced_lines_for_k(clean: str, k: int) -> tuple[list[str], float] | None:
-    n = len(clean)
-    if k == 1:
-        return [clean], 0.0
-    positions = [0] + [i for i in range(1, n) if _can_break_before(clean, i)] + [n]
-    m = len(positions)
-    if m - 1 < k - 1:
-        return None
-    total_units = _display_units(clean)
-    target = total_units / k
-    min_units = max(2.5, target * 0.5)
-    break_penalty = [0.0] * (n + 1)
-    for pos in positions[1:-1]:
-        break_penalty[pos] = _split_penalty_at(clean, pos)
-    INF = 1e18
-    dp: list[list[tuple[float, int]]] = [[(INF, -1) for _ in range(k + 1)] for _ in range(m)]
-    dp[0][0] = (0.0, -1)
-    for parts in range(1, k + 1):
-        for j in range(1, m):
-            if parts < k and j == m - 1:
-                continue
-            if parts == k and j != m - 1:
-                continue
-            for i in range(j):
-                if dp[i][parts - 1][0] >= INF:
-                    continue
-                seg = clean[positions[i]:positions[j]]
-                units = _display_units(seg)
-                if units < min_units:
-                    continue
-                cost = dp[i][parts - 1][0] + (units - target) ** 2
-                if parts < k:
-                    cost += break_penalty[positions[j]]
-                    if seg and seg[-1] in "，。；：！？、,.!?;:":
-                        cost -= 0.05
-                if cost < dp[j][parts][0]:
-                    dp[j][parts] = (cost, i)
-    if dp[m - 1][k][0] >= INF:
-        return None
-    segs: list[str] = []
-    j, parts = m - 1, k
-    while parts > 0:
-        i = dp[j][parts][1]
-        segs.append(clean[positions[i]:positions[j]])
-        j = i
-        parts -= 1
-    segs.reverse()
-    return segs, dp[m - 1][k][0]
-
-
-def split_h1_phrase_lines(
-    title_text: str,
-    max_chars: int = 13,
-    width: float = 894.0,
-    max_height: float = 600.0,
-) -> list[str]:
-    """Balanced H1 wrapping: ignore punctuation-forced breaks, avoid tiny lines, maximize title size."""
-    if "\n" in title_text:
-        return [p.strip() for p in title_text.splitlines() if p.strip()]
-    clean = title_text.strip()
-    if not clean:
-        return [title_text]
-    best: tuple[float, float, list[str]] | None = None
-    for k in range(1, min(6, len(clean)) + 1):
-        res = _balanced_lines_for_k(clean, k)
-        if not res:
-            continue
-        lines, cost = res
-        max_units = max(_display_units(l) for l in lines)
-        est = min(width / max(1.0, max_units * 1.02), max_height / (k * 1.34))
-        if best is None or est > best[0] + 0.75 or (abs(est - best[0]) <= 0.75 and cost < best[1] - 0.01):
-            best = (est, cost, lines)
-    return best[2] if best else [clean]
-
-
-def fit_h1_lines_and_size(
-    title_text: str,
-    width: float,
-    initial_size: int,
-    min_size: int,
-    fm: FontManager,
-    allow_shrink: bool = True,
-    role: str = "h1",
-    max_chars: int = 13,
-    max_block_height: float = 600.0,
-) -> tuple[list[list[list]], int]:
-    """Guarantee every semantic H1 line fits on 1 visual line via real pixel measurement.
-
-    Allows slight optical overhang on trailing CJK punctuation so titles scale noticeably bigger.
-    """
-    phrase_lines = split_h1_phrase_lines(
-        title_text,
-        max_chars=max_chars,
-        width=width,
-        max_height=max_block_height,
-    )
-    size = initial_size
-
-    def effective_line_width(s: str, sz: int) -> float:
-        raw_w = fm.text_width(s, sz, role)
-        # Full-width CJK punctuation has ~40% trailing blank whitespace inside its glyph box
-        if s and s[-1] in ("，", "：", "？", "！", "。", "、", "；"):
-            return raw_w - sz * 0.28
-        return raw_w
-
-    def max_line_width(lines_str: list[str], sz: int) -> float:
-        return max((effective_line_width(s, sz) for s in lines_str), default=0.0)
-
-    if allow_shrink:
-        while size > min_size and max_line_width(phrase_lines, size) > width:
-            size -= 1
-
-    # If any clause STILL exceeds width at min_size (e.g. unusually wide text), split it cleanly
-    if max_line_width(phrase_lines, size) > width:
-        tight_max = max(6, int(width // (size * 1.02)))
-        phrase_lines = split_h1_phrase_lines(title_text, max_chars=tight_max)
-        if allow_shrink:
-            size = initial_size
-            while size > min_size and max_line_width(phrase_lines, size) > width:
-                size -= 1
-
-    def measure_h1(t) -> float:
-        return fm.text_width(t[0], size, role)
-
-    # Expand wrap width slightly for optical punctuation hang so already-fitted phrase never re-wraps
-    wrap_limit = width + size * 0.34
-    rendered_lines: list[list[list]] = []
-    for pl in phrase_lines:
-        toks = tokenize(parse_inline(pl))
-        rendered_lines.extend(wrap_tokens_balanced(toks, wrap_limit, measure_h1))
-    return rendered_lines, size
-
-
 def layout_blocks(blocks: list[dict[str, str]], c: Config, fm: FontManager) -> tuple[list[dict], int]:
     body = c.font_size
-    first_h1_text = next((b["text"] for b in blocks if b["type"] == "h1"), "")
-    first_main, _ = split_main_and_subtitle(first_h1_text)
-    h1_size = c.sx(choose_h1_size_base(first_main, c))
     styles = {
-        "h1": {"size": h1_size, "bold": True, "color": c.title_color, "pitch": c.title_line_height, "gap": c.sx(54)},
+        "h1": {"size": c.sx(c.title_size_base), "bold": True, "color": c.title_color, "pitch": 1.35, "gap": c.sx(54)},
         "h2": {"size": int(body * 1.28), "bold": True, "color": c.h2_color, "pitch": 1.45, "gap": c.sx(46)},
         "h3": {"size": int(body * 1.12), "bold": True, "color": c.h2_color, "pitch": 1.42, "gap": c.sx(44)},
         "h4": {"size": body, "bold": True, "color": c.h2_color, "pitch": c.line_height, "gap": c.sx(44)},
@@ -885,118 +660,13 @@ def layout_blocks(blocks: list[dict[str, str]], c: Config, fm: FontManager) -> t
         width = c.text_width - indent - deco_indent
         is_block_bold = bool(st["bold"])
 
-        def role_for(is_inline_bold: bool, _bt=btype, _bb=is_block_bold) -> str:
-            if _bt == "h1":
-                return "h1"
+        def role_for(is_inline_bold: bool, _bb=is_block_bold) -> str:
             return "bold" if (_bb or is_inline_bold) else "regular"
 
         def measure(t, _size=size, _rf=role_for) -> float:
             return fm.text_width(t[0], _size, _rf(bool(t[1])))
 
-        if btype == "h1":
-            # Give H1 a wider visual canvas (still leaving comfortable right margin clear of platform UI)
-            h1_width = min(c.width - c.margin_left - c.sx(76), int(round(width * 1.12)))
-            main_title, sub_title = split_main_and_subtitle(b["text"])
-            min_h1_size = max(int(round(body * 1.32)), c.sx(46))
-            main_lines, fitted_size = fit_h1_lines_and_size(
-                title_text=main_title,
-                width=h1_width,
-                initial_size=size,
-                min_size=min_h1_size,
-                fm=fm,
-                allow_shrink=(c.title_size_base == 0),
-                role="h1",
-                max_chars=13,
-                max_block_height=c.sy(400),
-            )
-            size = fitted_size
-            pitch = int(round(size * float(st["pitch"])))
-
-            for li, ln in enumerate(main_lines):
-                is_last = li == len(main_lines) - 1
-                ws = [fm.text_width(t[0], size, "h1") for t in ln]
-                line_w = sum(ws)
-                if line_w > 0 and c.h1_bar_style != "none":
-                    # Trim trailing CJK punctuation blank space from highlight bar right edge
-                    bar_w = line_w - (size * 0.26 if ln and ln[-1][0] in ("，", "：", "？", "！", "。") else 0.0)
-                    pad_x = c.sx(7)
-                    bar_y1 = int(y + size * 0.56)
-                    bar_y2 = int(y + size * 1.04)
-                    ops.append({
-                        "op": "h1_bar",
-                        "x1": int(x0 - pad_x),
-                        "y1": bar_y1,
-                        "x2": int(x0 + bar_w + pad_x),
-                        "y2": bar_y2,
-                    })
-                x = float(x0)
-                for i, t in enumerate(ln):
-                    ops.append({
-                        "op": "text",
-                        "x": x,
-                        "y": y,
-                        "s": t[0],
-                        "size": size,
-                        "role": "h1",
-                        "color": st["color"],
-                        "shadow": True,
-                    })
-                    x += ws[i]
-                if not is_last:
-                    y += pitch
-
-            if sub_title:
-                sub_gap = max(c.sx(18), int(round(size * 0.34)))
-                y = y + size + sub_gap
-                sub_indent = c.sx(20)
-                sub_x0 = x0 + sub_indent
-                sub_width = h1_width - sub_indent
-                sub_init = max(int(round(body * 1.12)), int(round(size * 0.72)))
-                sub_min = max(int(round(body * 0.98)), c.sx(34))
-                sub_lines, sub_size = fit_h1_lines_and_size(
-                    title_text=sub_title,
-                    width=sub_width,
-                    initial_size=sub_init,
-                    min_size=sub_min,
-                    fm=fm,
-                    allow_shrink=True,
-                    role="bold",
-                    max_chars=14,
-                    max_block_height=c.sy(240),
-                )
-                sub_pitch = int(round(sub_size * 1.38))
-                sub_first_top = y
-                for sli, sln in enumerate(sub_lines):
-                    sws = [fm.text_width(t[0], sub_size, "bold") for t in sln]
-                    sx_cur = float(sub_x0)
-                    for i, t in enumerate(sln):
-                        ops.append({
-                            "op": "text",
-                            "x": sx_cur,
-                            "y": y,
-                            "s": t[0],
-                            "size": sub_size,
-                            "role": "bold",
-                            "color": c.title_sub_color,
-                            "shadow": True,
-                        })
-                        sx_cur += sws[i]
-                    if sli < len(sub_lines) - 1:
-                        y += sub_pitch
-                ops.append({
-                    "op": "accent_bar",
-                    "x": int(x0),
-                    "y1": int(sub_first_top + sub_size * 0.06),
-                    "y2": int(y + sub_size * 0.98),
-                    "w": max(5, c.sx(5)),
-                })
-                size = sub_size
-
-            prev = btype
-            prev_last_top = y
-            prev_size = size
-            continue
-        elif btype in ("h2", "h3"):
+        if btype in ("h2", "h3"):
             runs = parse_inline(b["text"])
             toks = tokenize(runs)
             lines = wrap_tokens_balanced(toks, width, measure)
@@ -1031,19 +701,6 @@ def layout_blocks(blocks: list[dict[str, str]], c: Config, fm: FontManager) -> t
             use_justify = c.justify and btype != "h1" and not is_last and gaps > 0 and 0 < extra < size * 2.5
             add = (extra / gaps) if use_justify else 0.0
 
-            if btype == "h1" and line_w > 0:
-                # Signature low-key warm highlight bar under lower 38% of each H1 line
-                pad_x = c.sx(6)
-                bar_y1 = int(y + size * 0.62)
-                bar_y2 = int(y + size * 1.04)
-                ops.append({
-                    "op": "h1_bar",
-                    "x1": int(x0 - pad_x),
-                    "y1": bar_y1,
-                    "x2": int(x0 + line_w + pad_x),
-                    "y2": bar_y2,
-                })
-
             x = float(x0)
             for i, t in enumerate(ln):
                 r = role_for(bool(t[1]))
@@ -1056,7 +713,6 @@ def layout_blocks(blocks: list[dict[str, str]], c: Config, fm: FontManager) -> t
                     "size": size,
                     "role": r,
                     "color": color,
-                    "shadow": (btype == "h1"),
                 })
                 x += ws[i] + add
             if not is_last:
@@ -1189,25 +845,7 @@ def render_master_strip(
 
     for o in ops:
         op = o["op"]
-        if op == "h1_bar":
-            if c.h1_bar_style == "underline":
-                underline_h = max(3, c.sx(4))
-                draw.rectangle(
-                    [o["x1"], o["y2"] - underline_h, o["x2"], o["y2"]],
-                    fill=c.title_accent_rgba,
-                )
-            elif c.theme == "taotao":
-                draw.rounded_rectangle(
-                    [o["x1"], o["y1"], o["x2"], o["y2"]],
-                    radius=max(4, c.sx(8)),
-                    fill=c.title_highlight_rgba,
-                )
-            else:
-                draw.rectangle(
-                    [o["x1"], o["y1"], o["x2"], o["y2"]],
-                    fill=c.title_highlight_rgba,
-                )
-        elif op == "h2_dot":
+        if op == "h2_dot":
             draw.ellipse(
                 [o["cx"] - o["r"], o["cy"] - o["r"], o["cx"] + o["r"], o["cy"] + o["r"]],
                 fill=c.title_accent_rgba,
@@ -1233,11 +871,6 @@ def render_master_strip(
                     draw.text((tx, ty + sh + 1), o["s"], font=font, fill=(10, 8, 6, 205))
                     draw.text((tx + sh, ty + sh), o["s"], font=font, fill=(12, 9, 7, 175))
             draw.text((tx, ty), o["s"], font=font, fill=(rgb[0], rgb[1], rgb[2], 255))
-        elif op == "accent_bar":
-            draw.rectangle(
-                [o["x"], o["y1"], o["x"] + o["w"], o["y2"]],
-                fill=c.title_accent_rgba,
-            )
         elif op == "bar":
             draw.rectangle(
                 [o["x"], o["y1"], o["x"] + o["w"], o["y2"]],
@@ -1605,11 +1238,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-header", action="store_true", help="不使用头图（纯文字居中顶部起步）")
     p.add_argument("--bgm", default=None, help="可选背景音乐文件（默认无声）")
     p.add_argument("--res", default="1080x1920", help="视频分辨率，默认 1080x1920")
-    p.add_argument("--fps", type=int, default=60, help="帧率，默认 60")
+    p.add_argument("--fps", type=int, default=30, help="帧率，默认 30")
     p.add_argument("--speed", type=float, default=68.0, help="滚动速度（按 720x1280 基准像素/秒，1080p 自动×1.5，默认 68）")
     p.add_argument("--hold-start", type=float, default=0.5, help="开头停留秒数，默认 0.5")
     p.add_argument("--hold-end", type=float, default=5.0, help="结尾停留秒数，默认 5.0")
-    p.add_argument("--title-size", type=int, default=0, help="标题字号（720p 基准；默认 0 自动按字数选大标题号）")
+    p.add_argument("--title-size", type=int, default=46, help="一级标题字号（720p 基准，默认 46）")
     p.add_argument("--font-size", type=int, default=35, help="正文字号（720p 基准，默认 35）")
     p.add_argument("--font-style", choices=["hybrid", "serif", "sans"], default="hybrid", help="字体风格：hybrid（默认，宋体特粗标题+粗黑体防频闪正文）/ serif（全宋体）/ sans（全黑体）")
     p.add_argument("--theme", choices=list(VIDEO_THEMES), default="default", help="人设视觉主题：default（默认暖棕高亮）/ taotao（桃桃妈·暖棕手记）/ lilaoshi（李老师·墨青实操笔记）")
@@ -1660,8 +1293,8 @@ def main() -> None:
     if ns.theme != "default":
         apply_video_theme(c, ns.theme)
 
-    reg_spec, bold_spec, h1_spec = resolve_font_specs(ns.font, ns.font_bold, font_style=c.font_style)
-    fm = FontManager(reg_spec, bold_spec, h1_spec=h1_spec)
+    reg_spec, bold_spec, _ = resolve_font_specs(ns.font, ns.font_bold, font_style=c.font_style)
+    fm = FontManager(reg_spec, bold_spec)
 
     bgm_path = Path(ns.bgm).resolve() if ns.bgm else None
     if bgm_path and not bgm_path.exists():
