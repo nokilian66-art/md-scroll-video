@@ -238,7 +238,14 @@ def _resolve_serif_pair() -> tuple[tuple[str, int], tuple[str, int]] | None:
         ("/usr/share/fonts/noto-cjk/NotoSerifCJK-Bold.ttc", "/usr/share/fonts/noto-cjk/NotoSerifCJK-Black.ttc"),
     ):
         if os.path.exists(reg_p):
-            return (reg_p, 0), (bold_p if os.path.exists(bold_p) else reg_p, 0)
+            sc_reg = _find_ttc_index(reg_p, [("Noto Serif CJK SC", "")])
+            if sc_reg is None:
+                continue
+            if os.path.exists(bold_p):
+                sc_bold = _find_ttc_index(bold_p, [("Noto Serif CJK SC", "")])
+                if sc_bold is not None:
+                    return (reg_p, sc_reg), (bold_p, sc_bold)
+            return (reg_p, sc_reg), (reg_p, sc_reg)
 
     for wp in ("C:/Windows/Fonts/simsun.ttc", "C:/Windows/Fonts/STSONG.TTF"):
         if os.path.exists(wp):
@@ -273,8 +280,20 @@ def _resolve_sans_pair() -> tuple[tuple[str, int], tuple[str, int]] | None:
         ("/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
         ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
         ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc"),
-        ("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"),
     ):
+        if os.path.exists(reg_p):
+            sc_reg = _find_ttc_index(reg_p, [("Noto Sans CJK SC", "")])
+            if sc_reg is None:
+                continue
+            if os.path.exists(bold_p):
+                sc_bold = _find_ttc_index(bold_p, [("Noto Sans CJK SC", "")])
+                if sc_bold is not None:
+                    return (reg_p, sc_reg), (bold_p, sc_bold)
+            return (reg_p, sc_reg), (reg_p, sc_reg)
+
+    wqy = "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"
+    if os.path.exists(wqy):
+        return (wqy, 0), (wqy, 0)
         if os.path.exists(reg_p):
             return (reg_p, 0), (bold_p if os.path.exists(bold_p) else reg_p, 0)
 
